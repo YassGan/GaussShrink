@@ -1,0 +1,1 @@
+Namespace(data_device='cuda', depths='', eval=False, images='images', model_path='/home/yassgan/Desktop/Interface_Web_Mahmoud/interface/backend/temp/PLY_output_original', resolution=-1, sh_degree=3, source_path='/home/yassgan/Desktop/Interface_Web_Mahmoud/interface/backend/temp/GS_input', train_test_exp=False, white_background=False)

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gaussian Splatting Image Upload Interface</title>
+  <style>
+    .top-right-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  padding: 10px 18px;
+  font-size: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #00bfff;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+  transition: background 0.3s;
+  z-index: 10000; 
+}
+
+.top-right-btn:hover {
+  background: #009acd;
+}
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      margin-bottom: 20px;
+    }
+    .upload-area {
+      border: 2px dashed #888;
+      border-radius: 12px;
+      padding: 40px;
+      width: 350px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .upload-area.dragover {
+      background: #1e1e1e;
+      border-color: #00bfff;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .preview {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      width: 350px;
+    }
+    .preview img {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background: #00bfff;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #009acd;
+    }
+    #uploadBtn {
+      display: none;
+    }
+
+
+        #original-3d-gs {
+      display: none;
+            background: #41df5b;
+
+    }
+
+        #original-3d-gs:hover {
+                      background: #8ee89d;
+
+        }
+
+    #loader {
+      display: none; 
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .spinner {
+      border: 6px solid #f3f3f3;
+      border-top: 6px solid #00bfff;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+
+</head>
+<button id="openPageBtn" class="top-right-btn">Viewer page</button>
+
+<body>
+  <h1>Upload Images</h1>
+  <label class="upload-area" id="upload-area">
+    <p>Drag & Drop images here or click to select</p>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </label>
+  <div class="preview" id="preview"></div>
+
+
+<div style="
+    display: flex;
+    gap: 10px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    width: 350px;
+    margin-top: 10px;
+">
+  <button id="uploadBtn">Proposed 3D GS</button>
+  <button id="original-3d-gs">Original 3D GS</button>
+</div>
+
+
+
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <p style="color: white; margin: 10px;">Processing...</p>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('upload-area');
+    const preview = document.getElementById('preview');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    const original_3d_gs= document.getElementById('original-3d-gs');
+
+
+
+const openPageBtn = document.getElementById('openPageBtn');
+
+openPageBtn.addEventListener('click', () => {
+  const url = "https://antimatter15.com/splat/"; 
+  window.open(url, "_blank"); 
+});
+
+
+
+
+    const loader = document.getElementById('loader');
+    let selectedFiles = [];
+
+    // File input click
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    // File input change
+    fileInput.addEventListener('change', () => {
+      handleFiles(fileInput.files);
+    });
+
+    // Drag & drop events
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    function handleFiles(files) {
+      selectedFiles = [...files];
+      preview.innerHTML = '';
+
+      if (selectedFiles.length > 0) {
+        uploadBtn.style.display = 'block'; 
+        original_3d_gs.style.display = 'block'; 
+      }files
+
+      selectedFiles.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = document.createElement('img');
+          img.src = e.target.result;
+          preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Upload files
+    uploadBtn.addEventListener('click', async () => {
+      uploadBtn.style.display = 'none'; 
+      loader.style.display = 'flex';    
+
+      if (selectedFiles.length === 0) {
+        alert("Please select at least one image first.");
+        loader.style.display = 'none';
+        return;
+      }
+
+      const formData = new FormData();
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      try {
+        // 1. Upload images
+        const uploadResponse = await fetch("http://127.0.0.1:8081/upload_images", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) throw new Error("Image upload failed");
+
+        const uploadResult = await uploadResponse.json();
+        console.log("Upload result:", uploadResult);
+
+        // 2. Process images
+        const processResponse = await fetch("http://127.0.0.1:8081/process-gs-images", {
+          method: "GET",
+        });
+
+
+        // 2. GS Input Preparation
+        const prsResponse = await fetch("http://127.0.0.1:8081/files-copying", {
+          method: "GET",
+        });
+
+
+        // 3. Run Gaussian Splatting
+          const run_gs_splatting = await fetch("http://127.0.0.1:8081/run-gaussian-splatting", {
+            method: "GET",
+          });
+
+          if (!run_gs_splatting.ok) throw new Error("Run gs failed");
+
+          const gsMessage = await run_gs_splatting.text();
+          console.log("Run GS result:", gsMessage);
+
+          loader.style.display = 'none';
+          alert(gsMessage);
+
+          uploadBtn.style.display = 'block';
+          original_3d_gs.style.display = 'block';
+
+        if (!processResponse.ok) throw new Error("Processing failed");
+
+        const processResult = await processResponse.json();
+        console.log("Processing result:", processResult);
+
+        loader.style.display = 'none'; 
+
+      } catch (err) {
+        loader.style.display = 'none'; 
+        alert("Error final catch: " + err.message);
+        uploadBtn.style.display = 'block'; 
+        original_3d_gs.style.display = 'block'; 
+      }
+    });
+
+
+
+
+
+
+
+    original_3d_gs.addEventListener('click', async () => {
+      uploadBtn.style.display = 'none'; 
+      loader.style.display = 'flex';    
+
+      if (selectedFiles.length === 0) {
+        alert("Please select at least one image first.");
+        loader.style.display = 'none';
+        return;
+      }
+
+      const formData = new FormData();
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      try {
+        // 1. Upload images
+        const uploadResponse = await fetch("http://127.0.0.1:8081/upload_images", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) throw new Error("Image upload failed");
+
+        const uploadResult = await uploadResponse.json();
+        console.log("Upload result:", uploadResult);
+
+        // 2. Process images
+        const processResponse = await fetch("http://127.0.0.1:8081/process-gs-images", {
+          method: "GET",
+        });
+
+
+        // 2. GS Input Preparation
+        const prsResponse = await fetch("http://127.0.0.1:8081/files-copying", {
+          method: "GET",
+        });
+
+
+        // 3. Run Gaussian Splatting
+          const run_gs_splatting = await fetch("http://127.0.0.1:8081/run-gaussian-splatting-original", {
+            method: "GET",
+          });
+
+          if (!run_gs_splatting.ok) throw new Error("Run gs failed");
+
+          const gsMessage = await run_gs_splatting.text();
+          console.log("Run GS result:", gsMessage);
+
+          loader.style.display = 'none';
+
+          alert(gsMessage);
+
+          uploadBtn.style.display = 'block';
+          original_3d_gs.style.display = 'block';
+
+        if (!processResponse.ok) throw new Error("Processing failed");
+
+        const processResult = await processResponse.json();
+        console.log("Processing result:", processResult);
+
+        loader.style.display = 'none'; 
+
+      } catch (err) {
+        loader.style.display = 'none'; 
+        alert("Error final catch: " + err.message);
+        uploadBtn.style.display = 'block'; 
+        original_3d_gs.style.display = 'block'; 
+      }
+    });
+
+  </script>
+</body>
+</html>
